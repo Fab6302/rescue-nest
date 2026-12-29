@@ -1,4 +1,14 @@
-# RescueNest sprint records
+# CSE470 requirements and demo map
+
+Planned responsibilities from the proposal. Verify individual contributions with real diffs and commits. The evidence for each numbered item is the matching PASS line in VERIFICATION.md.
+
+| Features | Proposed owner |
+|---|---|
+| 01–05 | Jannatul Ferdous |
+| 06–10 | Mawa Siddika Mim |
+| 11–15 | Md. Manzar Siraj |
+| 16–20 | Avizid Sarkar Anik |
+
 
 ## Sprint 0 · Preparation
 

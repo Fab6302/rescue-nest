@@ -1,3 +1,17 @@
+RescueNest | CSE470 Software Engineering | Section 13 | Group 1
+Implementation supplement to the PawConnect / PetConnect proposal
+
+Release scope
+Laravel 12.73.0, Blade, PHP 8.4 and MySQL 8.4 were used for verification.
+The Windows classroom launcher defaults to a separate SQLite file.
+The proposal below defines the original requirements and planned workload.
+The feature map, implementation diagram and verification report record the current build.
+Rescue case claiming is an extra workflow outside the twenty features.
+No external API is needed. Files stay in local storage and public lists paginate.
+Private requests and sightings are visible to the two involved accounts.
+Repeated active applications and shop reviews are blocked inside a transaction.
+Limitations include sample contacts, local-only reset mail, and no payment or GPS service.
+
 1. Project overview and problem
 Pet owners often use different social media groups to share pet photos, find adoption posts, locate pet shops, and search for missing animals. Information can become difficult to find, and posts may not clearly show the area, availability, or contact details.
 We will build PetConnect, a simple pet community website. Users can create pet profiles, share updates, publish adoption posts, browse pet shops and products by area, and post lost-and-found notices.

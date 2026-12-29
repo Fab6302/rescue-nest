@@ -1,27 +1,66 @@
-# Initial class diagram
+# RescueNest · Implementation class diagram
 
-```mermaid
+~~~mermaid
 classDiagram
-  User "1" --> "*" Entry : author
-  Entry "0..1" --> "*" Entry : parent
-  User "1" --> "*" SavedItem
-  Entry "1" --> "*" SavedItem
-  SavedItem : user_id
-  SavedItem : entry_id
-  User : id
-  User : name
-  User : email
-  User : password
-  User : role
-  Entry : id
-  Entry : user_id
-  Entry : parent_id
-  Entry : kind
-  Entry : title
-  Entry : body
-  Entry : photo
-  Entry : status
-  Entry : details
-```
+    class User {
+        +id
+        +name
+        +email
+        -password
+        +role
+        +casts()
+    }
+    class Entry {
+        +id
+        +user_id
+        +parent_id
+        +kind
+        +status
+        +title
+        +body
+        +area
+        +animal
+        +photo
+        +details
+        +author()
+        +parent()
+        +children()
+        +photoUrl()
+    }
+    class SavedItem {
+        <<table>>
+        +user_id
+        +entry_id
+    }
+    class CommunityController {
+        +browse()
+        +create()
+        +show()
+        +update()
+        +action()
+        +inbox()
+        +saved()
+        -authorizeCreate()
+        -input()
+        -canView()
+    }
+    class AccountController {
+        +register()
+        +login()
+        +update()
+        +logout()
+    }
+    User "1" --> "0..*" Entry : authors
+    Entry "0..1" --> "0..*" Entry : parent of
+    User "1" --> "0..*" SavedItem : saves
+    Entry "1" --> "0..*" SavedItem : bookmarked as
+    CommunityController ..> Entry
+    CommunityController ..> SavedItem
+    AccountController ..> User
+    CommunityController ..> Blade : renders
+    AccountController ..> Blade : renders
+~~~
 
-Entry kinds share an author, lifecycle status, and optional parent. The migration enforces parent and author foreign keys. The controller enforces allowed parent kinds and permissions. Examples include a pet update under its pet, a review under its shop, and a sighting under its lost notice. Kind-specific details are stored in the JSON details column.
+SavedItem represents the saved_items join table used by the query builder. There is no SavedItem PHP class. Its primary key is the pair of foreign keys. Account recovery also uses password_reset_tokens.
+
+Each pet, listing or shop is an Entry. The kind field selects an allowed form definition. An update has a pet parent, comments can have update or comment parents, adoption applications have adoption parents and reviews have shop parents. Every author references users. The database checks foreign keys. Application rules restrict parent kinds, ownership and state transitions. Flexible JSON details avoid many nullable columns but make indexing and per-kind database constraints harder.
