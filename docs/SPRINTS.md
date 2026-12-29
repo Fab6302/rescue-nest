@@ -38,4 +38,4 @@ Deliverables include Laravel setup with Composer lockfile, a MySQL configuration
 | 19 Sightings | Another member opens an open lost notice and reports a sighting → owner opens the sighting to review or ask for clarification |
 | 20 Moderation | Report a public item → moderator opens Moderation to dismiss or remove the content |
 
-The original SRS records the proposed team workload and faculty approval requirements. AI generated the implementation and the initial verification material. Team members should review the source, run their own acceptance checks, and record their own contributions before submission.
+The original proposal records the planned team workload. See sections 9 and 10 of the final SRS for development assistance and individual contributions.

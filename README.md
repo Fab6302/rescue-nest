@@ -38,6 +38,8 @@ Use .\runtime\php.exe for php in the Windows bundle. On a separate local MySQL d
 
 ## Evidence and limits
 
-See [the feature map](docs/SPRINTS.md), [SRS](docs/SRS.txt), [class diagram](docs/CLASS-DIAGRAM.md), [test evidence](docs/VERIFICATION.md) and [AI disclosure](docs/AI-USE.md). Test from the project root using Python 3.10+ with `python tests/workflows.py`. A local SQLite test database is created separately. Keep secrets, personal records and the Windows runtime out of Git. Review the supplied portraits and obtain permission before wider distribution. The test accounts, store stock and locations are examples.
+See [the feature map](docs/SPRINTS.md), [original proposal](docs/SRS.txt), [class diagram](docs/CLASS-DIAGRAM.md) and [test evidence](docs/VERIFICATION.md). Test from the project root using Python 3.10+ with `python tests/workflows.py`. A local SQLite test database is created separately. Keep secrets, personal records and the Windows runtime out of Git. Review the supplied portraits and obtain permission before wider distribution. The test accounts, store stock and locations are examples.
 
-The repository history starts at the supplied GitHub commit. Local work uses a separate branch. Each team member should review and commit their own substantive changes and record only actual work.
+The project builds on commit `f161fbd`, which already included models, controllers, views, a migration and sample media.
+
+We used AI to help implement and test RescueNest’s core features and prepare the documentation.
