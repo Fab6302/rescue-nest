@@ -18,7 +18,7 @@
   <section class="panel narrow">
     <h1>{{ $heading }}</h1>
     @if($parent)<p>For {{ $parent->title }}</p>@endif
-    <form method="post" action="{{ $action }}" enctype="multipart/form-data">
+    <form class="editor" method="post" action="{{ $action }}" enctype="multipart/form-data">
       @csrf
       @unless(in_array($kind, config('community.fixed_titles'), true))
         <label>{{ in_array($kind, ['pet','shop','product']) ? 'Name' : 'Title' }}<input name="title" required maxlength="150" value="{{ old('title', $entry?->title) }}"></label>
@@ -39,7 +39,8 @@
         </label>
       @endforeach
       @if($definition[3])
-        <label>Photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" @required(!$entry?->photo && $kind !== 'update')></label>
+        <label>Photo<input id="upload" type="file" name="photo" accept="image/jpeg,image/png,image/webp" @required(!$entry?->photo && $kind !== 'update')></label>
+        <img id="preview" class="preview" @if($entry?->photo) src="{{ $entry->photoUrl() }}" @else hidden @endif alt="Selected photo">
         <p class="muted">JPG, PNG, or WebP, up to 4 MB.</p>
       @endif
       <button class="button">{{ $entry ? 'Save changes' : 'Publish' }}</button>

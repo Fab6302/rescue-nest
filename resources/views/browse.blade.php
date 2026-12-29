@@ -22,6 +22,9 @@
     @endif
     @if($kind === 'notices') <div class="toolbar"><a class="button" href="/create/lost">Report lost pet</a><a class="button secondary" href="/create/found">Report found pet</a></div> @endif
   </div>
+  @if($kind === 'inbox')
+    <div class="toolbar tabbar"><a class="button {{ $tab === 'received' ? '' : 'secondary' }}" href="/inbox">Received</a><a class="button {{ $tab === 'sent' ? '' : 'secondary' }}" href="/inbox?tab=sent">Sent</a></div>
+  @endif
   @if($kind === 'rescue' && auth()->user()?->role === 'rescuer')
     <p><a href="/browse/rescue{{ request('assigned') === '1' ? '' : '?assigned=1' }}">{{ request('assigned') === '1' ? 'Browse all rescue cases' : 'View my claimed cases' }}</a></p>
   @endif
@@ -30,7 +33,7 @@
       @if($kind === 'rescue' && request('assigned') === '1')
         <input type="hidden" name="assigned" value="1">
       @endif
-      <label>Search<input name="q" maxlength="120" value="{{ request('q') }}"></label>
+      <label>Search<input name="q" placeholder="Name or description" maxlength="120" value="{{ request('q') }}"></label>
       @php
         $choices = [];
         if (in_array($kind, ['pet','adoption','shop','product','rescue','notices','lost','found'])) $choices['area'] = array_combine(config('community.areas'), config('community.areas'));
@@ -66,9 +69,7 @@
       <div class="toolbar"><button class="button">Search</button><a href="{{ url()->current() }}">Clear</a></div>
     </form>
   @endif
-  @if($kind === 'update')
-    @include('partials.members')
-  @endif
+  <p class="result-count">{{ $entries->total() }} {{ Str::plural('result',$entries->total()) }}</p>
   <div class="grid">
     @forelse($entries as $entry)
       @include('partials.card')
@@ -77,4 +78,7 @@
     @endforelse
   </div>
   @include('partials.pager', ['items' => $entries])
+  @if($kind === 'update')
+    @include('partials.members')
+  @endif
 @endsection

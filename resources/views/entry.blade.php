@@ -8,7 +8,6 @@
     $role = $user?->role;
     $open = $entry->status === 'open';
     $active = in_array($entry->status, ['open', 'question', 'accepted'], true);
-    $canEdit = app(\App\Http\Controllers\CommunityController::class)->canEdit($entry, $user);
     $create = match($entry->kind) {
       'pet' => $owner && $open ? ['update', 'Share an update'] : null,
       'update' => ['comment', 'Add a comment'],
@@ -16,7 +15,7 @@
       'adoption' => $open && !$owner ? ['application', 'Request adoption'] : null,
       'shop' => $owner ? ['product', 'Add a product'] : ['review', 'Write a review'],
       'lost' => $open && !$owner ? ['sighting', 'Report a sighting'] : null,
-      'application', 'sighting' => in_array($entry->status, ['open','question','reviewed','accepted']) ? ['question', $parentOwner ? 'Ask a question' : 'Send a reply'] : null,
+      'application', 'sighting' => $entry->parent?->status === 'open' && in_array($entry->status, ['open','question','reviewed','accepted']) ? ['question', $parentOwner ? 'Ask a question' : 'Send a reply'] : null,
       default => null,
     };
     $actions = [];
@@ -35,13 +34,16 @@
         else $actions['accept'] = 'Accept request';
         $actions['decline'] = 'Decline request';
     }
-    if ($parentOwner && in_array($entry->status, ['open','question']) && $entry->kind === 'sighting') $actions['review'] = 'Mark reviewed';
+    if ($parentOwner && $entry->parent?->status === 'open' && in_array($entry->status, ['open','question']) && $entry->kind === 'sighting') $actions['review'] = 'Mark reviewed';
     if ($role === 'moderator' && $entry->kind === 'report' && $open) {
         $actions['dismiss'] = 'Dismiss report';
         $actions['remove'] = 'Remove reported content';
     }
     $detailLabels = ['weight'=>'Weight (kg)', 'diet'=>'Food habits', 'favorites'=>'Favorite foods', 'secondary_area'=>'Also listed under', 'age'=>'Age in years', 'date'=>$entry->kind === 'lost' ? 'Last-seen date' : 'Date', 'care'=>$entry->kind === 'application' ? 'Care plan' : 'Care needs'];
   @endphp
+  @if(!$entry->parent)
+    <a class="back" href="/browse/{{ in_array($entry->kind,['lost','found']) ? 'notices' : $entry->kind }}">← {{ config('community.kinds')[$entry->kind][0] }}</a>
+  @endif
   @if($entry->parent && !in_array($entry->parent->status, ['removed','deleted']))
     <p><a href="/entry/{{ $entry->parent_id }}">← {{ $entry->parent->title }}</a></p>
   @endif
@@ -74,7 +76,7 @@
   </article>
   @if($children->isNotEmpty())
     <h2>{{ ['pet'=>'Pet updates', 'update'=>'Comments', 'comment'=>'Replies', 'shop'=>'Products and reviews', 'adoption'=>'Adoption requests', 'application'=>'Conversation', 'lost'=>'Sightings', 'sighting'=>'Conversation'][$entry->kind] ?? 'Related entries' }}</h2>
-    <div class="grid">
+    <div class="grid {{ in_array($entry->kind,['update','comment','application','sighting']) ? 'thread' : '' }}">
       @foreach($children as $child)
         @include('partials.card', ['entry' => $child])
       @endforeach
