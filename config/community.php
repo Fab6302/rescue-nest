@@ -1,5 +1,13 @@
 <?php
 return [
+    'demo' => env('APP_ENV') === 'local' && env('NEST_DEMO', false),
+    'accounts' => [
+        'owner' => ['Nila Rahman', 'member', 'Pet owner'],
+        'member' => ['Ayan Khan', 'member', 'Applicant'],
+        'shop' => ['Rumi Hasan', 'shop', 'Shop owner'],
+        'rescuer' => ['Ash Roy', 'rescuer', 'Rescuer'],
+        'mod' => ['Tania Islam', 'moderator', 'Moderator'],
+    ],
     'areas' => ['Mirpur', 'Banasree', 'Uttara', 'Dhanmondi', 'Mohammadpur', 'Gulshan', 'Kalshi', 'ECB', 'Other'],
     'animals' => ['Cat', 'Dog', 'Bird', 'Rabbit', 'Other'],
     'categories' => ['Treats', 'Food', 'Toys', 'Litter', 'Accessories', 'Other'],

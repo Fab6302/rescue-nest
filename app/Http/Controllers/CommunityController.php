@@ -16,7 +16,10 @@ class CommunityController
     public function home()
     {
         $pets = Entry::where('kind', 'pet')->where('status', 'open')->oldest('id')->take(10)->get();
-        return view('home', compact('pets'));
+        $featured = $pets->firstWhere('photo', 'gallery/cat-5.jpg') ?? $pets->first();
+        $adoptions = Entry::where('kind','adoption')->where('status','open')->latest('id')->take(4)->get();
+        $recent = Entry::where('kind','update')->where('status','open')->with(['parent','author'])->latest('id')->take(3)->get();
+        return view('home', compact('pets','featured','adoptions','recent'));
     }
 
     public function browse(Request $request, string $kind)
@@ -32,6 +35,9 @@ class CommunityController
             'assigned' => 'nullable|in:1', 'urgency' => 'nullable|in:routine,urgent', 'age_group' => 'nullable|in:young,adult', 'date' => 'nullable|date_format:Y-m-d',
             'min' => 'nullable|numeric|min:0', 'max' => 'nullable|numeric|min:0',
         ]);
+        if (isset($filters['min'], $filters['max']) && (float)$filters['min'] > (float)$filters['max']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['max'=>'Maximum price must be at least the minimum price.']);
+        }
         $query = Entry::query()->with(['parent', 'author'])
             ->whereIn('kind', $kinds)->whereNotIn('status', ['removed', 'deleted']);
         if ($kind === 'product') {
@@ -49,16 +55,18 @@ class CommunityController
         if (!empty($filters['notice']) && $kind === 'notices') {
             $query->where('kind', $filters['notice']);
         }
-        if (!empty($filters['q'])) {
+        if (isset($filters['q'])) {
             $term = '%'.$filters['q'].'%';
             $query->where(fn ($match) => $match->where('title', 'like', $term)->orWhere('body', 'like', $term));
         }
         foreach (['area', 'animal', 'breed', 'category', 'availability', 'date', 'urgency'] as $filter) {
-            if (empty($filters[$filter])) {
+            if (!isset($filters[$filter])) {
                 continue;
             }
             $column = in_array($filter, ['area', 'animal'], true) ? $filter : 'details->'.$filter;
-            if ($kind === 'product' && $filter === 'area') {
+            if ($filter === 'breed') {
+                $query->whereRaw('LOWER('.$this->jsonValue('breed').') = LOWER(?)', [$filters['breed']]);
+            } elseif ($kind === 'product' && $filter === 'area') {
                 $query->whereHas('parent', fn ($shop) => $shop->where(fn ($area) => $area->where('area', $filters[$filter])->orWhere('details->secondary_area', $filters[$filter])));
             } else {
                 if ($kind === 'shop' && $filter === 'area') {
@@ -126,7 +134,12 @@ class CommunityController
         $rating = $entry->kind === 'shop' ? $entry->children()->where('kind', 'review')->where('status', 'open')
             ->get()->avg(fn ($review) => $review->details['rating']) : null;
         $isSaved = $user && DB::table('saved_items')->where(['user_id' => $user->id, 'entry_id' => $entry->id])->exists();
-        return view('entry', compact('entry', 'children', 'rating', 'isSaved'));
+        $canEdit = $this->canEdit($entry, $user);
+        if ($entry->kind === 'update') {
+            $children->getCollection()->load(['children' => fn ($q) => $q->where('kind','comment')
+                ->where('status','open')->with('author')->oldest('id')->limit(3)]);
+        }
+        return view('entry', compact('entry', 'children', 'rating', 'isSaved', 'canEdit'));
     }
 
     private function authorizeCreate(Request $request, string $kind, ?Entry $parent): void
@@ -138,6 +151,7 @@ class CommunityController
         if ($parent) {
             abort_unless($this->canView($parent, $user->id, $user->role), 404);
         }
+        if ($kind === 'review') abort_if($parent->user_id === $user->id, 403);
         if ($kind === 'shop') {
             abort_unless(in_array($user->role, ['shop', 'moderator'], true), 403);
         }
@@ -148,6 +162,7 @@ class CommunityController
             abort_unless($parent->status === 'open' && $parent->user_id !== $user->id, 403);
         }
         if ($kind === 'question') {
+            abort_unless($parent->parent?->status === 'open', 403);
             abort_unless(in_array($parent->status, ['open', 'question', 'reviewed', 'accepted'], true), 403);
         }
     }
@@ -160,7 +175,7 @@ class CommunityController
 
     public function canEdit(Entry $entry, $user): bool
     {
-        return $user && $entry->status === 'open'
+        return $user && $entry->status === 'open' && $this->canView($entry, $user->id, $user->role)
             && !in_array($entry->kind, ['application', 'sighting', 'question', 'report'], true)
             && ($entry->user_id === $user->id || ($entry->kind === 'shop' && $user->role === 'moderator'));
     }
@@ -230,8 +245,16 @@ class CommunityController
         }
         $upload = $request->file('photo');
         $filename = $upload->hashName();
-        $upload->move(storage_path('app/community-photos'), $filename);
+        $folder = storage_path('app/community-photos');
+        if (!is_dir($folder)) \Illuminate\Support\Facades\File::ensureDirectoryExists($folder);
+        if (!move_uploaded_file($upload->getPathname(), $folder.DIRECTORY_SEPARATOR.$filename)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['photo'=>'Could not save the photo. Please try again.']);
+        }
+        $old = $entry->photo;
         $entry->photo = 'uploads/'.$filename;
+        if (str_starts_with($old ?? '', 'uploads/')) {
+            DB::afterCommit(fn () => \Illuminate\Support\Facades\File::delete(storage_path('app/community-photos/'.basename($old))));
+        }
     }
 
     public function create(Request $request, string $kind, ?Entry $parent = null)
@@ -259,7 +282,8 @@ class CommunityController
             }
             return $entry;
         });
-        return redirect('/entry/'.($kind === 'report' ? $entry->id : ($parent?->id ?? $entry->id)))->with('status', 'Published.');
+        $destination = in_array($kind, ['question','comment','review'], true) ? $parent->id : $entry->id;
+        return redirect('/entry/'.$destination)->with('status', 'Published.');
     }
 
     public function update(Request $request, Entry $entry)
@@ -269,6 +293,9 @@ class CommunityController
         DB::transaction(function () use ($entry, $request, $data) {
             $entry = Entry::query()->lockForUpdate()->findOrFail($entry->id);
             abort_unless($this->canEdit($entry, $request->user()), 403);
+            if ($entry->kind === 'shop' && isset($entry->details['secondary_area']) && $data['area'] === $entry->area) {
+                $data['details']['secondary_area'] = $entry->details['secondary_area'];
+            }
             $entry->fill($data);
             $this->photo($request, $entry);
             $entry->save();
@@ -316,6 +343,7 @@ class CommunityController
                 $details['rescuer_id'] = $user->id;
                 $details['rescuer'] = $user->name;
             }
+            if ($action === 'review' && $entry->parent->status !== 'open') abort(403);
             if ($action === 'accept') {
                 abort_if($entry->parent->children()->where('kind', 'application')->where('status', 'accepted')->whereKeyNot($entry->id)->exists(), 409, 'Decline the previously accepted request first.');
             }
@@ -339,6 +367,10 @@ class CommunityController
                 $details['moderator'] = $user->name;
                 if ($action === 'remove') {
                     $entry->parent?->update(['status' => 'removed']);
+                    $entry->parent?->children()->whereIn('kind',['application','sighting'])
+                        ->whereIn('status',['open','question','accepted','reviewed'])->get()
+                        ->each(fn ($item) => $item->update(['status'=>'closed','details'=>array_merge($item->details ?? [],
+                            ['decision'=>'A moderator removed the original listing.'])]));
                 }
             }
             $entry->update(['status' => $newStatus, 'details' => $details]);
@@ -355,6 +387,22 @@ class CommunityController
         $ids = DB::table('saved_items')->where('user_id', $request->user()->id)->select('entry_id');
         return view('browse', ['kind' => 'saved', 'heading' => 'Saved items', 'entries' => Entry::whereIn('id', $ids)
             ->whereNotIn('status', ['removed', 'deleted'])->with(['parent', 'author'])->latest('id')->paginate(12)]);
+    }
+
+    public function inbox(Request $request)
+    {
+        $id = $request->user()->id;
+        $tab = $request->validate(['tab'=>'nullable|in:received,sent'])['tab'] ?? 'received';
+        $query = Entry::whereIn('kind',['application','sighting'])->with(['author','parent']);
+        if ($tab === 'sent') {
+            $query->where('user_id',$id);
+        } else {
+            $query->whereHas('parent',fn ($listing) => $listing->where('user_id',$id));
+        }
+        return view('browse', [
+            'heading'=>'Requests & sightings', 'kind'=>'inbox', 'tab'=>$tab,
+            'entries'=>$query->latest('updated_at')->latest('id')->paginate(12)->withQueryString(),
+        ]);
     }
 
     public function myShops(Request $request)

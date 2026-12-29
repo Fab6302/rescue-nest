@@ -1,0 +1,14 @@
+/.env
+/.env.*
+!/.env.demo
+!/.env.example
+/runtime/
+/vendor/
+/node_modules/
+/storage/*
+/database/*.sqlite*
+/bootstrap/cache/*.php
+*.log
+*.zip
+*.pem
+__pycache__/
