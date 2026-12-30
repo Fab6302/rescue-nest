@@ -1,0 +1,13 @@
+# RescueNest: my assigned part (features 16–20)
+Avizid Sarkar Anik · CSE470, Section 13, Group 1
+
+- Lost pet notices
+- Found pet notices
+- Lost and found search
+- Private sightings
+- Content moderation
+
+Team repository: https://github.com/Fab6302/rescue-nest
+Main code: https://github.com/Fab6302/rescue-nest/blob/HEAD/app/Http/Controllers/CommunityController.php
+
+This page summarises my assigned features. The code is in the team repository.
